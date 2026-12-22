@@ -1,0 +1,33 @@
+
+.container {
+  width: min(100% - 36px, 1200px);
+  margin-inline: auto;
+}
+
+.section {
+  position: relative;
+  width: 100%;
+  padding: clamp(60px, 10vw, 120px) 0;
+}
+
+.section-title {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: clamp(2rem, 5vw, 3.8rem);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.handwritten {
+  font-family: var(--font-handwriting);
+}
+
+@media (max-width: 600px) {
+  .container {
+    width: min(100% - 32px, 1200px);
+  }
+
+  .section {
+    padding-block: 64px;
+  }
+}

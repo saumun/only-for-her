@@ -1,0 +1,28 @@
+
+:root {
+  color-scheme: light;
+
+  --color-background: #FFF9F5;
+  --color-cream: #FFF4E9;
+  --color-pink: #F6C9D5;
+  --color-rose: #D98FA5;
+  --color-lavender: #DCD3F5;
+  --color-sage: #C9D8C2;
+  --color-gold: #D8B879;
+
+  --color-text: #554650;
+  --color-muted: #9A8490;
+  --color-paper: #FFFDF7;
+
+  --font-heading: "Playfair Display", Georgia, serif;
+  --font-handwriting: "Caveat", cursive;
+
+  --radius-small: 10px;
+  --radius-medium: 18px;
+  --radius-large: 28px;
+
+  --shadow-soft: 0 12px 35px rgba(100, 70, 85, 0.08);
+  --shadow-paper: 0 15px 45px rgba(75, 55, 65, 0.13);
+
+  --page-padding: clamp(18px, 5vw, 72px);
+}
