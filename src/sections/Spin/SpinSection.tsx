@@ -3,7 +3,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { journeyConfig } from "../../config/journey.config";
 import { hasAlreadySpun, markSpinUsed } from "../../config/spin.config";
 import type { GiftOption } from "../../types";
-import { downloadScreenshot } from "../../utils/downloadScreenshot";
+
 import { CatCompanion } from "../../components/Cat/CatCompanion";
 
 interface SpinSectionProps {
@@ -98,10 +98,7 @@ export function SpinSection({ onBack }: SpinSectionProps) {
     }, 5100);
   }, [spinning, result, alreadyUsed, prizes, rotation]);
 
-  const handleDownload = useCallback(async () => {
-    if (!screenshotAreaRef.current) return;
-    await downloadScreenshot(screenshotAreaRef.current, "tanbin-spin-2027.png");
-  }, []);
+  
 
   const handleBack = useCallback(() => {
     if (spinning) return;
@@ -154,7 +151,7 @@ export function SpinSection({ onBack }: SpinSectionProps) {
                 <circle cx="150" cy="150" r="146" fill="url(#wheelBg)" />
                 <circle cx="150" cy="150" r="146" fill="none" stroke="#f0d7a0" strokeWidth="2" opacity="0.5" />
 
-                {slices.map(({ prize, d, labelX, labelY, midA, index }) => (
+                {slices.map(({ prize, d, labelX, labelY, midA }) => (
                   <g key={prize.id}>
                     <path
                       d={d}
