@@ -10,11 +10,7 @@ interface QuizOption {
   traits: Partial<Record<TraitKey, number>>;
 }
 
-interface QuizQuestion {
-  id: string;
-  question: string;
-  options: QuizOption[];
-}
+
 
 type TraitKey = "dreamy" | "kind" | "chaotic" | "creative" | "warm" | "brave";
 
