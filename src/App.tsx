@@ -7,6 +7,7 @@ import { LittleBookSection } from "./sections/LittleBook/LittleBookSection";
 import { SpinSection } from "./sections/Spin/SpinSection";
 import { SecretSection } from "./sections/Secret/SecretSection";
 import { GlobalMenu } from "./components/Navigation/GlobalMenu";
+import { PasswordGate } from "./components/Gate/PasswordGate";
 import type { Stage } from "./types";
 import "./App.css";
 
@@ -20,6 +21,7 @@ const STAGE_BACK: Record<Stage, Stage | null> = {
 };
 
 function App() {
+  const [unlocked, setUnlocked] = useState(false);
   const [stage, setStage] = useState<Stage>("welcome");
 
   const goBack = () => {
@@ -27,9 +29,17 @@ function App() {
     if (prev) setStage(prev);
   };
 
+  // Password gate first
+  if (!unlocked) {
+    return (
+      <main className="app-root">
+        <PasswordGate onUnlock={() => setUnlocked(true)} />
+      </main>
+    );
+  }
+
   return (
     <main className="app-root">
-      {/* Global menu + back — always on top */}
       <GlobalMenu
         currentStage={stage}
         onNavigate={setStage}
@@ -39,9 +49,7 @@ function App() {
 
       {stage === "welcome" && (
         <div key="welcome" className="stage">
-          <WelcomeSection
-            onEnter={() => setStage("forest")}
-          />
+          <WelcomeSection onEnter={() => setStage("forest")} />
         </div>
       )}
 

@@ -60,7 +60,7 @@ function PenLine({
   );
 }
 
-export function LittleBookSection({ onBack }: LittleBookSectionProps) {
+export function LittleBookSection(_props: LittleBookSectionProps) {
   const chapters = journeyConfig.chapters;
   const pages = chapters.flatMap((ch) =>
     ch.pages.map((p) => ({
@@ -119,15 +119,13 @@ export function LittleBookSection({ onBack }: LittleBookSectionProps) {
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <div className="book-topbar">
-        <button type="button" className="book-back-btn" onClick={onBack}>
-          ← Back to the forest
-        </button>
-        <p className="book-page-indicator handwritten">
-          {current + 1} / {total}
-        </p>
-      </div>
 
+      <div className="book-topbar">
+  <p className="book-page-indicator handwritten">
+    {current + 1} / {total}
+  </p>
+</div>
+      
       <div className="book-wrap">
         <div className="book-shadow" aria-hidden="true" />
 

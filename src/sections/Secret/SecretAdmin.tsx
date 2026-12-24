@@ -15,12 +15,21 @@ import {
   type TanbinReaction,
   type TanbinQuizResult,
 } from "../../services/secretService";
+import {
+  fetchQuestions,
+  addQuestion,
+  updateQuestion,
+  deleteQuestion,
+  fetchAnswers,
+  type QnaQuestion,
+  type QnaAnswer,
+} from "../../services/qnaService";
 
 const ADMIN_PASSWORD =
   (import.meta.env.VITE_ADMIN_PASSWORD as string | undefined) ??
   "tanbin-admin-2027";
 
-type AdminTab = "secrets" | "comments" | "reactions" | "quiz";
+type AdminTab = "secrets" | "comments" | "reactions" | "quiz" | "qna";
 
 export function SecretAdmin() {
   const cfg = journeyConfig.secret;
@@ -33,6 +42,9 @@ export function SecretAdmin() {
   const [comments, setComments] = useState<TanbinComment[]>([]);
   const [reactions, setReactions] = useState<TanbinReaction[]>([]);
   const [quizResults, setQuizResults] = useState<TanbinQuizResult[]>([]);
+  const [questions, setQuestions] = useState<QnaQuestion[]>([]);
+  const [answersMap, setAnswersMap] = useState<Record<string, QnaAnswer[]>>({});
+
   const [connStatus, setConnStatus] = useState<{
     enabled: boolean;
     reachable: boolean;
@@ -44,19 +56,34 @@ export function SecretAdmin() {
   const [editKw, setEditKw] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // QnA admin state
+  const [qnaEditingId, setQnaEditingId] = useState<string | null>(null);
+  const [qnaText, setQnaText] = useState("");
+  const [qnaBusy, setQnaBusy] = useState(false);
+
   const loadAll = useCallback(async () => {
-    const [s, c, r, q, conn] = await Promise.all([
+    const [s, c, r, q, qs, conn] = await Promise.all([
       fetchSecrets(),
       fetchComments(),
       fetchReactions(),
       fetchQuizResults(),
+      fetchQuestions(),
       testSupabaseConnection(),
     ]);
     setSecrets(s);
     setComments(c);
     setReactions(r);
     setQuizResults(q);
+    setQuestions(qs);
     setConnStatus(conn);
+
+    const map: Record<string, QnaAnswer[]> = {};
+    await Promise.all(
+      qs.map(async (question) => {
+        map[question.id] = await fetchAnswers(question.id);
+      })
+    );
+    setAnswersMap(map);
   }, []);
 
   useEffect(() => {
@@ -131,13 +158,71 @@ export function SecretAdmin() {
     }
   };
 
-  // Helper: get quiz result info
+  // ---------- QnA admin handlers ----------
+  const startQnaEdit = (q: QnaQuestion) => {
+    setQnaEditingId(q.id);
+    setQnaText(q.question);
+  };
+
+  const cancelQnaEdit = () => {
+    setQnaEditingId(null);
+    setQnaText("");
+  };
+
+  const saveQnaEdit = async () => {
+    if (!qnaEditingId || !qnaText.trim()) return;
+    setQnaBusy(true);
+    try {
+      const updated = await updateQuestion(qnaEditingId, qnaText.trim());
+      setQuestions((all) =>
+        all.map((q) => (q.id === updated.id ? updated : q))
+      );
+      cancelQnaEdit();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setQnaBusy(false);
+    }
+  };
+
+  const handleQnaAdd = async () => {
+    if (!qnaText.trim()) return;
+    setQnaBusy(true);
+    try {
+      const item = await addQuestion(qnaText.trim(), "tasin");
+      setQuestions((all) => [...all, item]);
+      setAnswersMap((m) => ({ ...m, [item.id]: [] }));
+      setQnaText("");
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setQnaBusy(false);
+    }
+  };
+
+  const handleQnaDelete = async (id: string) => {
+    if (!window.confirm("Delete this question and its answers?")) return;
+    setQnaBusy(true);
+    try {
+      await deleteQuestion(id);
+      setQuestions((all) => all.filter((q) => q.id !== id));
+      setAnswersMap((m) => {
+        const copy = { ...m };
+        delete copy[id];
+        return copy;
+      });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setQnaBusy(false);
+    }
+  };
+
   const getResultInfo = (trait: string) => {
     const t = trait as keyof typeof journeyConfig.personalityTest.results;
     return journeyConfig.personalityTest.results[t] ?? null;
   };
 
-  // Login screen
   if (!authed) {
     return (
       <div className="secret-panel">
@@ -185,6 +270,13 @@ export function SecretAdmin() {
         </button>
         <button
           type="button"
+          className={`secret-admin-tab ${tab === "qna" ? "is-active" : ""}`}
+          onClick={() => setTab("qna")}
+        >
+          QnA ({questions.length})
+        </button>
+        <button
+          type="button"
           className={`secret-admin-tab ${tab === "comments" ? "is-active" : ""}`}
           onClick={() => setTab("comments")}
         >
@@ -206,6 +298,7 @@ export function SecretAdmin() {
         </button>
       </div>
 
+      {/* SECRETS */}
       {tab === "secrets" && (
         <>
           <div className="secret-admin-form">
@@ -293,6 +386,104 @@ export function SecretAdmin() {
         </>
       )}
 
+      {/* QnA */}
+      {tab === "qna" && (
+        <>
+          <div className="secret-admin-form">
+            <label className="secret-admin-label">
+              {cfg.qnaAdminLabel}
+              <textarea
+                className="secret-comment-input"
+                value={qnaText}
+                onChange={(e) => setQnaText(e.target.value)}
+                rows={2}
+                placeholder="Ask Tanbin a question..."
+              />
+            </label>
+            <div className="secret-admin-actions">
+              {qnaEditingId ? (
+                <>
+                  <button
+                    type="button"
+                    className="secret-send-btn"
+                    onClick={saveQnaEdit}
+                    disabled={qnaBusy}
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    className="secret-cancel-btn"
+                    onClick={cancelQnaEdit}
+                    disabled={qnaBusy}
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="secret-send-btn"
+                  onClick={handleQnaAdd}
+                  disabled={qnaBusy || !qnaText.trim()}
+                >
+                  {cfg.qnaAdminAddNew}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="secret-admin-list">
+            {questions.map((q) => {
+              const qa = answersMap[q.id] ?? [];
+              return (
+                <div key={q.id} className="secret-admin-item">
+                  <p className="secret-admin-item-msg handwritten">{q.question}</p>
+                  <p className="secret-admin-item-kw">
+                    {qa.length} answer{qa.length === 1 ? "" : "s"}
+                  </p>
+
+                  {qa.length > 0 && (
+                    <div className="qna-admin-answers">
+                      {qa.map((a) => (
+                        <div key={a.id} className="qna-admin-answer">
+                          <p className="qna-admin-answer-text handwritten">
+                            {a.answer}
+                          </p>
+                          <p className="qna-admin-answer-time">
+                            {new Date(a.created_at).toLocaleString()}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="secret-admin-item-actions">
+                    <button
+                      type="button"
+                      className="secret-admin-small-btn"
+                      onClick={() => startQnaEdit(q)}
+                      disabled={qnaBusy}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="secret-admin-small-btn is-danger"
+                      onClick={() => handleQnaDelete(q.id)}
+                      disabled={qnaBusy}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {/* COMMENTS */}
       {tab === "comments" && (
         <div className="secret-admin-list">
           {comments.length === 0 && (
@@ -309,7 +500,8 @@ export function SecretAdmin() {
         </div>
       )}
 
-            {tab === "reactions" && (
+      {/* REACTIONS */}
+      {tab === "reactions" && (
         <div className="secret-admin-list">
           {reactions.length === 0 && (
             <p className="secret-empty">No reactions yet ♡</p>
@@ -322,9 +514,7 @@ export function SecretAdmin() {
                   <span className="secret-reaction-emoji-big">{r.reaction}</span>
                 </div>
                 <div className="secret-reaction-related">
-                  <p className="secret-reaction-related-label">
-                    Reacted to:
-                  </p>
+                  <p className="secret-reaction-related-label">Reacted to:</p>
                   <p className="secret-reaction-related-msg handwritten">
                     {relatedSecret?.message ?? "(secret was deleted)"}
                   </p>
@@ -338,13 +528,11 @@ export function SecretAdmin() {
         </div>
       )}
 
-      
+      {/* QUIZ */}
       {tab === "quiz" && (
         <div className="secret-admin-list">
           {quizResults.length === 0 && (
-            <p className="secret-empty">
-              Tanbin hasn't taken the quiz yet ♡
-            </p>
+            <p className="secret-empty">Tanbin hasn't taken the quiz yet ♡</p>
           )}
           {quizResults.map((q) => {
             const info = getResultInfo(q.result_trait);

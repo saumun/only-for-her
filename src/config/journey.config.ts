@@ -266,6 +266,17 @@ export const journeyConfig = {
     adminDelete: "Delete",
     adminMessageLabel: "Secret message",
     adminKeywordsLabel: "Keywords (comma separated)",
+
+// secret: { ... } এর ভিতরে যোগ করো:
+
+    qnaHeading: "Questions for you",
+    qnaSubtitle: "Tasin left a few questions. Answer whenever you like ♡",
+    qnaAnswerPlaceholder: "Write your answer...",
+    qnaAnswerButton: "Send answer",
+    qnaAdminLabel: "New question for Tanbin",
+    qnaAdminAddNew: "Add question",
+
+
   },
 
 
@@ -501,4 +512,8 @@ export const journeyConfig = {
   },
 
 
+
+
+
+  
 };

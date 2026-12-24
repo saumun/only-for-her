@@ -5,6 +5,7 @@ import { SecretChat } from "./SecretChat";
 import { SecretSearch } from "./SecretSearch";
 import { SecretAdmin } from "./SecretAdmin";
 import { PersonalityTest } from "./PersonalityTest";
+import { SecretQna } from "./SecretQna";
 import {
   fetchComments,
   addComment,
@@ -15,12 +16,13 @@ interface SecretSectionProps {
   onBack: () => void;
 }
 
-type Tab = "chat" | "search" | "comments" | "test" | "admin";
+type Tab = "chat" | "search" | "comments" | "qna" | "test" | "admin";
 
 const TABS: { id: Tab; label: string; emoji: string }[] = [
   { id: "chat", label: "Mochi", emoji: "🐱" },
   { id: "search", label: "Search", emoji: "🔍" },
   { id: "comments", label: "Write", emoji: "💌" },
+  { id: "qna", label: "QnA", emoji: "💬" },
   { id: "test", label: "Quiz", emoji: "🧠" },
   { id: "admin", label: "Admin", emoji: "⚙️" },
 ];
@@ -48,7 +50,6 @@ export function SecretSection({ onBack }: SecretSectionProps) {
         <h1 className="secret-title handwritten">{cfg.heading}</h1>
         <p className="secret-subtitle">{cfg.subheading}</p>
 
-        {/* Segmented switcher */}
         <div className="secret-switch" role="tablist">
           {TABS.map((t) => (
             <button
@@ -68,6 +69,7 @@ export function SecretSection({ onBack }: SecretSectionProps) {
         {tab === "chat" && <SecretChat />}
         {tab === "search" && <SecretSearch />}
         {tab === "comments" && <SecretComments />}
+        {tab === "qna" && <SecretQna />}
         {tab === "test" && <PersonalityTest />}
         {tab === "admin" && <SecretAdmin />}
       </div>
@@ -75,7 +77,7 @@ export function SecretSection({ onBack }: SecretSectionProps) {
   );
 }
 
-/** Comments writer sub-component */
+// Comments writer (same as before)
 function SecretComments() {
   const cfg = journeyConfig.secret;
   const [comments, setComments] = useState<TanbinComment[]>([]);
@@ -106,7 +108,6 @@ function SecretComments() {
   return (
     <div className="secret-panel">
       <h2 className="secret-panel-title">{cfg.commentHeading}</h2>
-
       <div className="secret-comments-list">
         {comments.length === 0 && (
           <p className="secret-empty">No messages yet. Be the first ♡</p>
@@ -120,7 +121,6 @@ function SecretComments() {
           </div>
         ))}
       </div>
-
       <div className="secret-comment-form">
         <textarea
           className="secret-comment-input"
@@ -139,7 +139,6 @@ function SecretComments() {
           {sending ? "Sending..." : cfg.commentButton}
         </button>
       </div>
-
       {sent && <p className="secret-sent-toast">{cfg.commentSent}</p>}
     </div>
   );
