@@ -883,7 +883,7 @@
 
 
 /* ============================================
-   GLOBAL NAVIGATION — always on top
+   GLOBAL NAVIGATION
 ============================================ */
 .global-back-btn {
   position: fixed;
@@ -893,7 +893,7 @@
   padding: 10px 16px;
   border: 1px solid rgba(253, 248, 238, 0.25);
   border-radius: 999px;
-  background: rgba(18, 30, 22, 0.72);
+  background: rgba(18, 30, 22, 0.82);
   color: #f4efe2;
   font-family: var(--font-handwriting, "Caveat", cursive);
   font-size: 19px;
@@ -904,7 +904,10 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform 200ms ease, background 200ms ease;
 }
-.global-back-btn:hover { transform: translateY(-2px); background: rgba(18, 30, 22, 0.85); }
+.global-back-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(18, 30, 22, 0.95);
+}
 .global-back-btn:active { transform: scale(0.96); }
 
 .global-menu-btn {
@@ -918,7 +921,7 @@
   place-items: center;
   border: 1px solid rgba(253, 248, 238, 0.25);
   border-radius: 50%;
-  background: rgba(18, 30, 22, 0.72);
+  background: rgba(18, 30, 22, 0.82);
   color: #f4efe2;
   font-size: 20px;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
@@ -940,7 +943,10 @@
   justify-content: flex-end;
   animation: menu-fade 0.25s ease both;
 }
-@keyframes menu-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes menu-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 
 .global-menu-drawer {
   width: min(84vw, 340px);
@@ -948,7 +954,7 @@
   background:
     radial-gradient(ellipse at 50% 0%, rgba(120, 80, 140, 0.3), transparent 60%),
     linear-gradient(180deg, #1a1024 0%, #0c0814 100%);
-  padding: 26px 20px 22px;
+  padding: 22px 18px 22px;
   display: flex;
   flex-direction: column;
   box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
@@ -959,14 +965,60 @@
   from { transform: translateX(100%); }
   to { transform: translateX(0); }
 }
-.global-menu-header { padding-bottom: 18px; border-bottom: 1px solid rgba(200, 180, 220, 0.15); margin-bottom: 16px; }
-.global-menu-title { margin: 0; font-family: var(--font-heading, "Playfair Display", serif); font-size: 20px; color: #f4e9d0; font-weight: 500; }
-.global-menu-version { margin: 6px 0 0; font-size: 11px; color: #9a88aa; letter-spacing: 0.4px; }
-.global-menu-list { list-style: none; padding: 0; margin: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+
+.global-menu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(200, 180, 220, 0.15);
+  margin-bottom: 14px;
+}
+.global-menu-title {
+  margin: 0;
+  font-family: var(--font-heading, "Playfair Display", serif);
+  font-size: 19px;
+  color: #f4e9d0;
+  font-weight: 500;
+}
+.global-menu-version {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: #9a88aa;
+  letter-spacing: 0.3px;
+  line-height: 1.3;
+}
+.global-menu-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(253, 248, 238, 0.2);
+  background: rgba(253, 248, 238, 0.06);
+  color: #f4e9d0;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 200ms ease;
+}
+.global-menu-close:hover { background: rgba(253, 248, 238, 0.14); }
+
+.global-menu-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .global-menu-item {
   width: 100%;
-  display: flex; align-items: center; gap: 12px;
-  padding: 14px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
   border: 0;
   border-radius: 14px;
   background: transparent;
@@ -985,9 +1037,18 @@
 }
 .global-menu-emoji { font-size: 18px; }
 .global-menu-current { margin-left: auto; color: #f7b8c8; font-size: 10px; }
-.global-menu-footer { padding-top: 18px; border-top: 1px solid rgba(200, 180, 220, 0.15); text-align: center; }
-.global-menu-footer p { margin: 0; font-size: 11px; color: #9a88aa; letter-spacing: 0.5px; }
 
+.global-menu-footer {
+  padding-top: 16px;
+  border-top: 1px solid rgba(200, 180, 220, 0.15);
+  text-align: center;
+}
+.global-menu-footer p {
+  margin: 0;
+  font-size: 11px;
+  color: #9a88aa;
+  letter-spacing: 0.5px;
+}
 /* ============================================
    WELCOME version badge
 ============================================ */

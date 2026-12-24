@@ -28,9 +28,13 @@ export const GlobalMenu = memo(function GlobalMenu({
   const [open, setOpen] = useState(false);
   const v = journeyConfig.version;
 
+  // 🔒 WELCOME PAGE → no menu, no back button, no drawer
+  if (currentStage === "welcome") {
+    return null;
+  }
+
   return (
     <>
-      {/* Back button */}
       {showBack && onBack && (
         <button
           type="button"
@@ -42,17 +46,15 @@ export const GlobalMenu = memo(function GlobalMenu({
         </button>
       )}
 
-      {/* Menu button */}
       <button
         type="button"
         className="global-menu-btn"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((o) => !o)}
         aria-label="Open menu"
       >
         {open ? "✕" : "☰"}
       </button>
 
-      {/* Menu drawer */}
       {open && (
         <div className="global-menu-overlay" onClick={() => setOpen(false)}>
           <nav

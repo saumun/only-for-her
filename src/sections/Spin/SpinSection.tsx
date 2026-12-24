@@ -241,7 +241,7 @@ export function SpinSection({ onBack }: SpinSectionProps) {
             <p className="spin-once-note">{cfg.alreadySpunLabel}</p>
           )}
 
-          // src/sections/Spin/SpinSection.tsx — replace the spin-result block:
+         
 {result && (
   <div className="spin-result spin-result-celebratory">
     <div className="spin-result-badge">🎉 YOU WON 🎉</div>
