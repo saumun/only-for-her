@@ -4,9 +4,39 @@ import { journeyConfig } from "../../config/journey.config";
 
 const SITE_PASSWORD = "tanbin44";
 const STORAGE_KEY = "tanbin_site_unlocked";
+const CACHE_DAYS = 30; // auto-unlock for 30 days
 
 interface PasswordGateProps {
   onUnlock: () => void;
+}
+
+function isUnlockedCached(): boolean {
+  try {
+    // Check localStorage first (long-term)
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw) as { ts: number };
+      const ageMs = Date.now() - data.ts;
+      const maxAgeMs = CACHE_DAYS * 24 * 60 * 60 * 1000;
+      if (ageMs < maxAgeMs) return true;
+      // expired
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    // Check sessionStorage (this session)
+    if (sessionStorage.getItem(STORAGE_KEY) === "1") return true;
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+function cacheUnlock(): void {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, "1");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ts: Date.now() }));
+  } catch {
+    /* ignore */
+  }
 }
 
 export function PasswordGate({ onUnlock }: PasswordGateProps) {
@@ -14,27 +44,18 @@ export function PasswordGate({ onUnlock }: PasswordGateProps) {
   const [wrong, setWrong] = useState(false);
   const [checking, setChecking] = useState(false);
 
-  // If already unlocked in this session, skip
+  // If cached → skip
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(STORAGE_KEY) === "1") {
-        onUnlock();
-      }
-    } catch {
-      /* ignore */
+    if (isUnlockedCached()) {
+      onUnlock();
     }
   }, [onUnlock]);
 
   const handleUnlock = () => {
     setChecking(true);
-    // small delay for realism
     window.setTimeout(() => {
       if (pw === SITE_PASSWORD) {
-        try {
-          sessionStorage.setItem(STORAGE_KEY, "1");
-        } catch {
-          /* ignore */
-        }
+        cacheUnlock();
         setWrong(false);
         onUnlock();
       } else {

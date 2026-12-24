@@ -29,7 +29,7 @@ function lsWrite(data: AppNotification[]): void {
   }
 }
 
-function getLastSeen(): string {
+export function getLastSeen(): string {
   try {
     return localStorage.getItem(LS_LAST_SEEN) ?? "1970-01-01T00:00:00.000Z";
   } catch {
@@ -37,7 +37,9 @@ function getLastSeen(): string {
   }
 }
 
-export function markAllSeen(): void {
+/** Mark all notifications seen — local + Supabase */
+export async function markAllSeen(): Promise<void> {
+  // 1. Local fallback
   try {
     localStorage.setItem(LS_LAST_SEEN, new Date().toISOString());
     const all = lsRead().map((n) => ({ ...n, seen: true }));
@@ -45,9 +47,54 @@ export function markAllSeen(): void {
   } catch {
     /* ignore */
   }
+
+  // 2. Supabase — mark all as seen
+  if (isSupabaseEnabled && supabase) {
+    try {
+      await supabase
+        .from("tanbin_notifications")
+        .update({ seen: true })
+        .eq("seen", false);
+    } catch (err) {
+      console.warn("markAllSeen supabase error:", err);
+    }
+  }
 }
 
-/** Push notification — save locally + Supabase + browser notification */
+/** Fetch notifications — use supabase seen field */
+export async function fetchNotifications(): Promise<AppNotification[]> {
+  if (isSupabaseEnabled && supabase) {
+    const { data, error } = await supabase
+      .from("tanbin_notifications")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50);
+
+    if (!error && data) {
+      return (
+        data as Array<{
+          id: string;
+          type: AppNotification["type"];
+          title: string;
+          body: string;
+          created_at: string;
+          seen?: boolean;
+        }>
+      ).map((n) => ({
+        id: n.id,
+        type: n.type,
+        title: n.title,
+        body: n.body,
+        created_at: n.created_at,
+        seen: n.seen ?? false,
+      }));
+    }
+  }
+
+  return lsRead();
+}
+
+/** Push notification — set seen: false */
 export async function pushNotification(
   type: AppNotification["type"],
   title: string,
@@ -62,30 +109,33 @@ export async function pushNotification(
     created_at: new Date().toISOString(),
   };
 
-  // Save locally (fallback)
+  // Local
   const all = lsRead();
   all.unshift(item);
   lsWrite(all);
 
-  // Save in Supabase (for cross-device + realtime)
+  // Supabase
   if (isSupabaseEnabled && supabase) {
     try {
       await supabase.from("tanbin_notifications").insert({
         type: item.type,
         title: item.title,
         body: item.body,
+        seen: false,
       });
     } catch (err) {
       console.warn("Notification supabase insert skipped:", err);
     }
   }
 
-  // Browser notification (if granted)
   fireBrowserNotification(item);
 }
 
 /** Browser Notification API */
-export function fireBrowserNotification(n: { title: string; body: string }): void {
+export function fireBrowserNotification(n: {
+  title: string;
+  body: string;
+}): void {
   try {
     if (typeof Notification === "undefined") return;
     if (Notification.permission === "granted") {
@@ -100,7 +150,7 @@ export function fireBrowserNotification(n: { title: string; body: string }): voi
   }
 }
 
-/** Request permission — MUST be called from a user gesture (click) */
+/** Request permission — must be called from user gesture */
 export async function requestNotificationPermission(): Promise<boolean> {
   if (typeof Notification === "undefined") return false;
   if (Notification.permission === "granted") return true;
@@ -113,26 +163,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
-/** Fetch notifications — Supabase first, fallback local */
-export async function fetchNotifications(): Promise<AppNotification[]> {
-  if (isSupabaseEnabled && supabase) {
-    const { data, error } = await supabase
-      .from("tanbin_notifications")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(50);
-    if (!error && data) {
-      const lastSeen = getLastSeen();
-      return (data as AppNotification[]).map((n) => ({
-        ...n,
-        seen: n.created_at <= lastSeen,
-      }));
-    }
-  }
-  return lsRead();
-}
-
-/** Realtime subscription — Supabase postgres_changes INSERT */
+/** Realtime subscription */
 export function subscribeToNotifications(
   onNew: (item: AppNotification) => void
 ): () => void {
@@ -165,7 +196,6 @@ export function subscribeToNotifications(
           seen: false,
           created_at: row.created_at,
         };
-        // Also fire browser notification
         fireBrowserNotification(item);
         onNew(item);
       }
@@ -174,12 +204,12 @@ export function subscribeToNotifications(
       console.log("[Notifications] Realtime channel:", status, err);
     });
 
-   return () => {
+  return () => {
     if (supabase) supabase.removeChannel(channel);
   };
 }
 
-/** Keep old polling for fallback when Supabase not enabled */
+/** Fallback polling (when Supabase not enabled) */
 export function startNotificationPolling(
   onNew: (items: AppNotification[]) => void,
   intervalMs = 15000

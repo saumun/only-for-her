@@ -5,7 +5,6 @@ import {
   markAllSeen,
   subscribeToNotifications,
   startNotificationPolling,
-
   type AppNotification,
 } from "../../services/notificationService";
 import { isSupabaseEnabled } from "../../lib/supabase";
@@ -26,7 +25,6 @@ export const NotificationBell = memo(function NotificationBell({
 }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AppNotification[]>([]);
-  const [permissionAsked, setPermissionAsked] = useState(false);
 
   const load = useCallback(async () => {
     const all = await fetchNotifications();
@@ -40,10 +38,8 @@ export const NotificationBell = memo(function NotificationBell({
     load();
 
     if (isSupabaseEnabled) {
-      // Realtime subscription
       const unsubscribe = subscribeToNotifications((newItem) => {
         setItems((prev) => {
-          // avoid duplicates
           if (prev.some((p) => p.id === newItem.id)) return prev;
           return [newItem, ...prev];
         });
@@ -58,28 +54,18 @@ export const NotificationBell = memo(function NotificationBell({
     return stop;
   }, [enabled, load]);
 
-  // Ask permission once on first mount (user must have interacted somewhere)
-  useEffect(() => {
-    if (!enabled || permissionAsked) return;
-    if (typeof Notification === "undefined") return;
-
-    if (Notification.permission === "default") {
-      // We don't call requestPermission here — must be from click
-      // But we set a flag so next click triggers it
-      setPermissionAsked(true);
-    }
-  }, [enabled, permissionAsked]);
-
   const unreadCount = items.filter((n) => !n.seen).length;
 
   const handleOpen = async () => {
     // Ask permission directly from click (user gesture)
-    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+    if (
+      typeof Notification !== "undefined" &&
+      Notification.permission === "default"
+    ) {
       try {
         const res = await Notification.requestPermission();
         console.log("[Notifications] Permission:", res);
         if (res === "granted") {
-          // Test notification
           new Notification("Tanbin's Little World", {
             body: "Notifications are on ♡",
             icon: "/favicon.svg",
@@ -93,8 +79,8 @@ export const NotificationBell = memo(function NotificationBell({
     setOpen((v) => !v);
   };
 
-  const handleMarkAllSeen = () => {
-    markAllSeen();
+  const handleMarkAllSeen = async () => {
+    await markAllSeen();
     setItems((all) => all.map((n) => ({ ...n, seen: true })));
   };
 
