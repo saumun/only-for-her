@@ -49,7 +49,7 @@ function App() {
     // Push initial entry so there's always something to "go back" to
     window.history.pushState({ stage: stageRef.current, tanbin: true }, "");
 
-    const handlePopState = (event: PopStateEvent) => {
+   const handlePopState = () => {
       // If pop was triggered by our own navigation, ignore
       if (isInternalPop.current) {
         isInternalPop.current = false;
