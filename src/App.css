@@ -2267,3 +2267,30 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+
+/* ============================================
+   WELCOME — Enable notifications button
+============================================ */
+.welcome-notif-btn {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px 20px;
+  border: 1px solid rgba(253, 248, 238, 0.28);
+  border-radius: 999px;
+  background: rgba(253, 248, 238, 0.08);
+  color: #f4e9d0;
+  font-size: 13px;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 200ms ease, transform 200ms ease;
+}
+.welcome-notif-btn:hover {
+  background: rgba(253, 248, 238, 0.16);
+  transform: translateY(-2px);
+}
+.welcome-notif-btn:active {
+  transform: scale(0.96);
+}
