@@ -174,8 +174,8 @@ export function subscribeToNotifications(
       console.log("[Notifications] Realtime channel:", status, err);
     });
 
-  return () => {
-    supabase.removeChannel(channel);
+   return () => {
+    if (supabase) supabase.removeChannel(channel);
   };
 }
 

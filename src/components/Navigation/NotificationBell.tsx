@@ -5,7 +5,7 @@ import {
   markAllSeen,
   subscribeToNotifications,
   startNotificationPolling,
-  requestNotificationPermission,
+
   type AppNotification,
 } from "../../services/notificationService";
 import { isSupabaseEnabled } from "../../lib/supabase";
