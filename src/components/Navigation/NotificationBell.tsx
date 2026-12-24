@@ -3,10 +3,12 @@ import { memo, useEffect, useState, useCallback } from "react";
 import {
   fetchNotifications,
   markAllSeen,
+  subscribeToNotifications,
   startNotificationPolling,
   requestNotificationPermission,
   type AppNotification,
 } from "../../services/notificationService";
+import { isSupabaseEnabled } from "../../lib/supabase";
 
 const ICONS: Record<AppNotification["type"], string> = {
   mochi_post: "🐱",
@@ -16,7 +18,7 @@ const ICONS: Record<AppNotification["type"], string> = {
 };
 
 interface NotificationBellProps {
-  enabled?: boolean; // hide on welcome page
+  enabled?: boolean;
 }
 
 export const NotificationBell = memo(function NotificationBell({
@@ -24,31 +26,71 @@ export const NotificationBell = memo(function NotificationBell({
 }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AppNotification[]>([]);
+  const [permissionAsked, setPermissionAsked] = useState(false);
 
   const load = useCallback(async () => {
     const all = await fetchNotifications();
     setItems(all);
   }, []);
 
+  // Load + subscribe to realtime (or fallback polling)
   useEffect(() => {
     if (!enabled) return;
+
     load();
 
-    // Poll every 15s for new notifications
+    if (isSupabaseEnabled) {
+      // Realtime subscription
+      const unsubscribe = subscribeToNotifications((newItem) => {
+        setItems((prev) => {
+          // avoid duplicates
+          if (prev.some((p) => p.id === newItem.id)) return prev;
+          return [newItem, ...prev];
+        });
+      });
+      return unsubscribe;
+    }
+
+    // Fallback polling
     const stop = startNotificationPolling(() => {
       load();
     }, 15000);
     return stop;
   }, [enabled, load]);
 
+  // Ask permission once on first mount (user must have interacted somewhere)
+  useEffect(() => {
+    if (!enabled || permissionAsked) return;
+    if (typeof Notification === "undefined") return;
+
+    if (Notification.permission === "default") {
+      // We don't call requestPermission here — must be from click
+      // But we set a flag so next click triggers it
+      setPermissionAsked(true);
+    }
+  }, [enabled, permissionAsked]);
+
   const unreadCount = items.filter((n) => !n.seen).length;
 
   const handleOpen = async () => {
-    setOpen((v) => !v);
-    if (!open && unreadCount > 0) {
-      // Ask for browser permission on first open
-      await requestNotificationPermission();
+    // Ask permission directly from click (user gesture)
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      try {
+        const res = await Notification.requestPermission();
+        console.log("[Notifications] Permission:", res);
+        if (res === "granted") {
+          // Test notification
+          new Notification("Tanbin's Little World", {
+            body: "Notifications are on ♡",
+            icon: "/favicon.svg",
+          });
+        }
+      } catch (err) {
+        console.error("Permission request failed:", err);
+      }
     }
+
+    setOpen((v) => !v);
   };
 
   const handleMarkAllSeen = () => {
@@ -68,7 +110,9 @@ export const NotificationBell = memo(function NotificationBell({
       >
         🔔
         {unreadCount > 0 && (
-          <span className="notif-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+          <span className="notif-badge">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
         )}
       </button>
 

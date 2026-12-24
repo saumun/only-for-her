@@ -10,8 +10,8 @@ export interface AppNotification {
   created_at: string;
 }
 
-const LS_NOTIF = "tanbin_notifications_v1";
-const LS_LAST_SEEN = "tanbin_notif_last_seen_v1";
+const LS_NOTIF = "tanbin_notifications_v2";
+const LS_LAST_SEEN = "tanbin_notif_last_seen_v2";
 
 function lsRead(): AppNotification[] {
   try {
@@ -20,7 +20,8 @@ function lsRead(): AppNotification[] {
     return [];
   }
 }
-function lsWrite(data: AppNotification[]) {
+
+function lsWrite(data: AppNotification[]): void {
   try {
     localStorage.setItem(LS_NOTIF, JSON.stringify(data));
   } catch {
@@ -36,10 +37,9 @@ function getLastSeen(): string {
   }
 }
 
-export function markAllSeen() {
+export function markAllSeen(): void {
   try {
     localStorage.setItem(LS_LAST_SEEN, new Date().toISOString());
-    // Also mark local notifications as seen
     const all = lsRead().map((n) => ({ ...n, seen: true }));
     lsWrite(all);
   } catch {
@@ -47,7 +47,7 @@ export function markAllSeen() {
   }
 }
 
-/** Push a notification (used by both user side & admin side) */
+/** Push notification — save locally + Supabase + browser notification */
 export async function pushNotification(
   type: AppNotification["type"],
   title: string,
@@ -62,12 +62,12 @@ export async function pushNotification(
     created_at: new Date().toISOString(),
   };
 
-  // 1. Save locally (so admin sees it on this device)
+  // Save locally (fallback)
   const all = lsRead();
   all.unshift(item);
   lsWrite(all);
 
-  // 2. Try to save in Supabase for cross-device
+  // Save in Supabase (for cross-device + realtime)
   if (isSupabaseEnabled && supabase) {
     try {
       await supabase.from("tanbin_notifications").insert({
@@ -80,15 +80,12 @@ export async function pushNotification(
     }
   }
 
-  // 3. Browser notification (if permission granted)
+  // Browser notification (if granted)
   fireBrowserNotification(item);
 }
 
 /** Browser Notification API */
-export function fireBrowserNotification(n: {
-  title: string;
-  body: string;
-}) {
+export function fireBrowserNotification(n: { title: string; body: string }): void {
   try {
     if (typeof Notification === "undefined") return;
     if (Notification.permission === "granted") {
@@ -103,7 +100,7 @@ export function fireBrowserNotification(n: {
   }
 }
 
-/** Ask browser notification permission */
+/** Request permission — MUST be called from a user gesture (click) */
 export async function requestNotificationPermission(): Promise<boolean> {
   if (typeof Notification === "undefined") return false;
   if (Notification.permission === "granted") return true;
@@ -116,7 +113,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
-/** Fetch notifications — from Supabase (cross-device) + local fallback */
+/** Fetch notifications — Supabase first, fallback local */
 export async function fetchNotifications(): Promise<AppNotification[]> {
   if (isSupabaseEnabled && supabase) {
     const { data, error } = await supabase
@@ -135,22 +132,64 @@ export async function fetchNotifications(): Promise<AppNotification[]> {
   return lsRead();
 }
 
-/** Poll every N seconds — for admin & user to detect new notifications */
-export async function pollNewNotifications(
-  onNew: (items: AppNotification[]) => void
-): Promise<void> {
-  const all = await fetchNotifications();
-  const unseen = all.filter((n) => !n.seen);
-  if (unseen.length > 0) onNew(unseen);
+/** Realtime subscription — Supabase postgres_changes INSERT */
+export function subscribeToNotifications(
+  onNew: (item: AppNotification) => void
+): () => void {
+  if (!isSupabaseEnabled || !supabase) {
+    return () => {};
+  }
+
+  const channel = supabase
+    .channel("tanbin-notifications-" + Date.now())
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "tanbin_notifications",
+      },
+      (payload) => {
+        const row = payload.new as {
+          id: string;
+          type: AppNotification["type"];
+          title: string;
+          body: string;
+          created_at: string;
+        };
+        const item: AppNotification = {
+          id: row.id,
+          type: row.type,
+          title: row.title,
+          body: row.body,
+          seen: false,
+          created_at: row.created_at,
+        };
+        // Also fire browser notification
+        fireBrowserNotification(item);
+        onNew(item);
+      }
+    )
+    .subscribe((status, err) => {
+      console.log("[Notifications] Realtime channel:", status, err);
+    });
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
 }
 
-/** Auto-poll helper (returns cleanup function) */
+/** Keep old polling for fallback when Supabase not enabled */
 export function startNotificationPolling(
   onNew: (items: AppNotification[]) => void,
   intervalMs = 15000
 ): () => void {
   let stopped = false;
-  let knownIds = new Set<string>();
+  const knownIds = new Set<string>();
+
+  fetchNotifications().then((all) => {
+    all.forEach((n) => knownIds.add(n.id));
+  });
 
   const tick = async () => {
     if (stopped) return;
@@ -161,11 +200,6 @@ export function startNotificationPolling(
       onNew(fresh);
     }
   };
-
-  // initial load
-  fetchNotifications().then((all) => {
-    all.forEach((n) => knownIds.add(n.id));
-  });
 
   const id = window.setInterval(tick, intervalMs);
   return () => {
