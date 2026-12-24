@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { journeyConfig } from "../../config/journey.config";
 import { saveQuizResult } from "../../services/secretService";
+import { pushNotification } from "../../services/notificationService";
 
 interface QuizOption {
   id: string;
@@ -10,10 +11,7 @@ interface QuizOption {
   traits: Partial<Record<TraitKey, number>>;
 }
 
-
-
 type TraitKey = "dreamy" | "kind" | "chaotic" | "creative" | "warm" | "brave";
-
 type TestState = "intro" | "quiz" | "result";
 
 interface AnswerRecord {
@@ -36,8 +34,6 @@ export function PersonalityTest() {
     brave: 0,
   });
   const [answers, setAnswers] = useState<AnswerRecord[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const total = cfg.questions.length;
   const question = cfg.questions[index];
@@ -54,10 +50,9 @@ export function PersonalityTest() {
     setIndex(0);
     setScores({ dreamy: 0, kind: 0, chaotic: 0, creative: 0, warm: 0, brave: 0 });
     setAnswers([]);
-    setSaved(false);
   };
 
-  const handlePick = async (opt: QuizOption) => {
+  const handlePick = (opt: QuizOption) => {
     const newScores = { ...scores };
     (Object.keys(opt.traits) as TraitKey[]).forEach((k) => {
       newScores[k] += opt.traits[k] ?? 0;
@@ -75,23 +70,21 @@ export function PersonalityTest() {
     setAnswers(newAnswers);
 
     if (index + 1 >= total) {
-      // Calculate final result
       const entries = Object.entries(newScores) as [TraitKey, number][];
       entries.sort((a, b) => b[1] - a[1]);
       const finalTrait = entries[0][0];
 
       setState("result");
 
-      // Save to Supabase
-      setSaving(true);
-      try {
-        await saveQuizResult(finalTrait, newAnswers);
-        setSaved(true);
-      } catch (err) {
+      saveQuizResult(finalTrait, newAnswers).catch((err) => {
         console.error("Quiz save failed:", err);
-      } finally {
-        setSaving(false);
-      }
+      });
+
+      pushNotification(
+        "quiz_result",
+        "Tanbin took the quiz",
+        `Result: ${finalTrait}`
+      );
     } else {
       setIndex((i) => i + 1);
     }
@@ -187,9 +180,6 @@ export function PersonalityTest() {
         </div>
         <p className="quiz-result-signoff handwritten">{resultInfo.signoff}</p>
       </div>
-
-      {saving && <p className="quiz-saving">Saving your result...</p>}
-      {saved && <p className="quiz-saved">✓ Thanks dear</p>}
 
       <div className="quiz-result-actions">
         <button type="button" className="secret-next-btn" onClick={startQuiz}>

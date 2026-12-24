@@ -24,12 +24,20 @@ import {
   type QnaQuestion,
   type QnaAnswer,
 } from "../../services/qnaService";
+import {
+  fetchBookPages,
+  addBookPage,
+  updateBookPage,
+  deleteBookPage,
+  type BookPage,
+} from "../../services/bookService";
+import { pushNotification } from "../../services/notificationService";
 
 const ADMIN_PASSWORD =
   (import.meta.env.VITE_ADMIN_PASSWORD as string | undefined) ??
   "tanbin-admin-2027";
 
-type AdminTab = "secrets" | "comments" | "reactions" | "quiz" | "qna";
+type AdminTab = "secrets" | "qna" | "book" | "comments" | "reactions" | "quiz";
 
 export function SecretAdmin() {
   const cfg = journeyConfig.secret;
@@ -44,6 +52,7 @@ export function SecretAdmin() {
   const [quizResults, setQuizResults] = useState<TanbinQuizResult[]>([]);
   const [questions, setQuestions] = useState<QnaQuestion[]>([]);
   const [answersMap, setAnswersMap] = useState<Record<string, QnaAnswer[]>>({});
+  const [bookPages, setBookPages] = useState<BookPage[]>([]);
 
   const [connStatus, setConnStatus] = useState<{
     enabled: boolean;
@@ -56,18 +65,27 @@ export function SecretAdmin() {
   const [editKw, setEditKw] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // QnA admin state
   const [qnaEditingId, setQnaEditingId] = useState<string | null>(null);
   const [qnaText, setQnaText] = useState("");
   const [qnaBusy, setQnaBusy] = useState(false);
 
+  const [bookEditingId, setBookEditingId] = useState<string | null>(null);
+  const [bookTitle, setBookTitle] = useState("");
+  const [bookChapter, setBookChapter] = useState("01");
+  const [bookChapterTitle, setBookChapterTitle] = useState("Hello Tanbin");
+  const [bookOrnament, setBookOrnament] = useState("✿");
+  const [bookLines, setBookLines] = useState("");
+  const [bookSignature, setBookSignature] = useState("");
+  const [bookBusy, setBookBusy] = useState(false);
+
   const loadAll = useCallback(async () => {
-    const [s, c, r, q, qs, conn] = await Promise.all([
+    const [s, c, r, q, qs, bp, conn] = await Promise.all([
       fetchSecrets(),
       fetchComments(),
       fetchReactions(),
       fetchQuizResults(),
       fetchQuestions(),
+      fetchBookPages(),
       testSupabaseConnection(),
     ]);
     setSecrets(s);
@@ -75,6 +93,7 @@ export function SecretAdmin() {
     setReactions(r);
     setQuizResults(q);
     setQuestions(qs);
+    setBookPages(bp);
     setConnStatus(conn);
 
     const map: Record<string, QnaAnswer[]> = {};
@@ -99,19 +118,18 @@ export function SecretAdmin() {
     }
   };
 
+  // Secrets
   const startEdit = (s: TasinSecret) => {
     setEditingId(s.id);
     setEditMsg(s.message);
     setEditKw(s.keywords.join(", "));
     setTab("secrets");
   };
-
   const cancelEdit = () => {
     setEditingId(null);
     setEditMsg("");
     setEditKw("");
   };
-
   const saveEdit = async () => {
     if (!editingId || !editMsg.trim()) return;
     setBusy(true);
@@ -122,12 +140,11 @@ export function SecretAdmin() {
       cancelEdit();
     } catch (err) {
       console.error(err);
-      alert("Save failed — check console");
+      alert("Save failed");
     } finally {
       setBusy(false);
     }
   };
-
   const handleAdd = async () => {
     if (!editMsg.trim()) return;
     setBusy(true);
@@ -137,14 +154,14 @@ export function SecretAdmin() {
       setSecrets((all) => [...all, item]);
       setEditMsg("");
       setEditKw("");
+      pushNotification("mochi_post", "Mochi has a new secret", item.message);
     } catch (err) {
       console.error(err);
-      alert("Add failed — check console");
+      alert("Add failed");
     } finally {
       setBusy(false);
     }
   };
-
   const handleDelete = async (id: string) => {
     if (!window.confirm("Delete this secret?")) return;
     setBusy(true);
@@ -158,17 +175,15 @@ export function SecretAdmin() {
     }
   };
 
-  // ---------- QnA admin handlers ----------
+  // QnA
   const startQnaEdit = (q: QnaQuestion) => {
     setQnaEditingId(q.id);
     setQnaText(q.question);
   };
-
   const cancelQnaEdit = () => {
     setQnaEditingId(null);
     setQnaText("");
   };
-
   const saveQnaEdit = async () => {
     if (!qnaEditingId || !qnaText.trim()) return;
     setQnaBusy(true);
@@ -184,7 +199,6 @@ export function SecretAdmin() {
       setQnaBusy(false);
     }
   };
-
   const handleQnaAdd = async () => {
     if (!qnaText.trim()) return;
     setQnaBusy(true);
@@ -193,13 +207,13 @@ export function SecretAdmin() {
       setQuestions((all) => [...all, item]);
       setAnswersMap((m) => ({ ...m, [item.id]: [] }));
       setQnaText("");
+      pushNotification("qna_answer", "New question for Tanbin", item.question);
     } catch (err) {
       console.error(err);
     } finally {
       setQnaBusy(false);
     }
   };
-
   const handleQnaDelete = async (id: string) => {
     if (!window.confirm("Delete this question and its answers?")) return;
     setQnaBusy(true);
@@ -215,6 +229,91 @@ export function SecretAdmin() {
       console.error(err);
     } finally {
       setQnaBusy(false);
+    }
+  };
+
+  // Book
+  const startBookEdit = (p: BookPage) => {
+    setBookEditingId(p.id);
+    setBookTitle(p.title);
+    setBookChapter(p.chapter_number);
+    setBookChapterTitle(p.chapter_title);
+    setBookOrnament(p.ornament ?? "");
+    setBookLines(p.lines.join("\n"));
+    setBookSignature(p.signature ?? "");
+    setTab("book");
+  };
+  const cancelBookEdit = () => {
+    setBookEditingId(null);
+    setBookTitle("");
+    setBookChapter("01");
+    setBookChapterTitle("Hello Tanbin");
+    setBookOrnament("✿");
+    setBookLines("");
+    setBookSignature("");
+  };
+  const saveBookEdit = async () => {
+    if (!bookEditingId || !bookTitle.trim()) return;
+    setBookBusy(true);
+    try {
+      const lines = bookLines.split("\n").map((l) => l.trimEnd());
+      const updated = await updateBookPage(bookEditingId, {
+        title: bookTitle.trim(),
+        chapter_number: bookChapter.trim(),
+        chapter_title: bookChapterTitle.trim(),
+        ornament: bookOrnament.trim() || undefined,
+        lines,
+        signature: bookSignature.trim() || undefined,
+      });
+      setBookPages((all) =>
+        all.map((p) => (p.id === updated.id ? updated : p))
+      );
+      cancelBookEdit();
+    } catch (err) {
+      console.error(err);
+      alert("Book save failed");
+    } finally {
+      setBookBusy(false);
+    }
+  };
+  const handleBookAdd = async () => {
+    if (!bookTitle.trim()) return;
+    setBookBusy(true);
+    try {
+      const lines = bookLines.split("\n").map((l) => l.trimEnd());
+      const maxOrder =
+        bookPages.length > 0 ? Math.max(...bookPages.map((p) => p.page_order)) : -1;
+      const item = await addBookPage({
+        chapter_id: "ch-" + bookChapter,
+        chapter_number: bookChapter,
+        chapter_title: bookChapterTitle,
+        title: bookTitle.trim(),
+        ornament: bookOrnament.trim() || undefined,
+        lines,
+        signature: bookSignature.trim() || undefined,
+        page_order: maxOrder + 1,
+      });
+      setBookPages((all) =>
+        [...all, item].sort((a, b) => a.page_order - b.page_order)
+      );
+      cancelBookEdit();
+    } catch (err) {
+      console.error(err);
+      alert("Book add failed");
+    } finally {
+      setBookBusy(false);
+    }
+  };
+  const handleBookDelete = async (id: string) => {
+    if (!window.confirm("Delete this page from the book?")) return;
+    setBookBusy(true);
+    try {
+      await deleteBookPage(id);
+      setBookPages((all) => all.filter((p) => p.id !== id));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setBookBusy(false);
     }
   };
 
@@ -277,6 +376,13 @@ export function SecretAdmin() {
         </button>
         <button
           type="button"
+          className={`secret-admin-tab ${tab === "book" ? "is-active" : ""}`}
+          onClick={() => setTab("book")}
+        >
+          Book ({bookPages.length})
+        </button>
+        <button
+          type="button"
           className={`secret-admin-tab ${tab === "comments" ? "is-active" : ""}`}
           onClick={() => setTab("comments")}
         >
@@ -298,7 +404,6 @@ export function SecretAdmin() {
         </button>
       </div>
 
-      {/* SECRETS */}
       {tab === "secrets" && (
         <>
           <div className="secret-admin-form">
@@ -386,7 +491,6 @@ export function SecretAdmin() {
         </>
       )}
 
-      {/* QnA */}
       {tab === "qna" && (
         <>
           <div className="secret-admin-form">
@@ -483,7 +587,144 @@ export function SecretAdmin() {
         </>
       )}
 
-      {/* COMMENTS */}
+      {tab === "book" && (
+        <>
+          <div className="secret-admin-form">
+            <label className="secret-admin-label">
+              Book title
+              <input
+                type="text"
+                className="secret-search-input"
+                value={bookTitle}
+                onChange={(e) => setBookTitle(e.target.value)}
+                placeholder="e.g. Your smile"
+              />
+            </label>
+
+            <div className="book-admin-row">
+              <label className="secret-admin-label">
+                Chapter #
+                <input
+                  type="text"
+                  className="secret-search-input"
+                  value={bookChapter}
+                  onChange={(e) => setBookChapter(e.target.value)}
+                  placeholder="01"
+                />
+              </label>
+              <label className="secret-admin-label">
+                Chapter title
+                <input
+                  type="text"
+                  className="secret-search-input"
+                  value={bookChapterTitle}
+                  onChange={(e) => setBookChapterTitle(e.target.value)}
+                  placeholder="Hello Tanbin"
+                />
+              </label>
+              <label className="secret-admin-label">
+                Ornament
+                <input
+                  type="text"
+                  className="secret-search-input"
+                  value={bookOrnament}
+                  onChange={(e) => setBookOrnament(e.target.value)}
+                  placeholder="✿"
+                />
+              </label>
+            </div>
+
+            <label className="secret-admin-label">
+              Lines (one per line)
+              <textarea
+                className="secret-comment-input"
+                value={bookLines}
+                onChange={(e) => setBookLines(e.target.value)}
+                rows={5}
+                placeholder={"Some people arrive in your life\nand quietly make everything warmer."}
+              />
+            </label>
+
+            <label className="secret-admin-label">
+              Signature (optional)
+              <input
+                type="text"
+                className="secret-search-input"
+                value={bookSignature}
+                onChange={(e) => setBookSignature(e.target.value)}
+                placeholder="— with a little magic"
+              />
+            </label>
+
+            <div className="secret-admin-actions">
+              {bookEditingId ? (
+                <>
+                  <button
+                    type="button"
+                    className="secret-send-btn"
+                    onClick={saveBookEdit}
+                    disabled={bookBusy}
+                  >
+                    Save page
+                  </button>
+                  <button
+                    type="button"
+                    className="secret-cancel-btn"
+                    onClick={cancelBookEdit}
+                    disabled={bookBusy}
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="secret-send-btn"
+                  onClick={handleBookAdd}
+                  disabled={bookBusy || !bookTitle.trim()}
+                >
+                  Add new page
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="secret-admin-list">
+            {bookPages.map((p) => (
+              <div key={p.id} className="secret-admin-item">
+                <p className="secret-admin-item-kw">
+                  Ch. {p.chapter_number} — {p.chapter_title}
+                </p>
+                <p className="secret-admin-item-msg handwritten">
+                  {p.ornament} {p.title}
+                </p>
+                <p className="secret-admin-item-kw">
+                  {p.lines.length} line{p.lines.length === 1 ? "" : "s"}
+                </p>
+                <div className="secret-admin-item-actions">
+                  <button
+                    type="button"
+                    className="secret-admin-small-btn"
+                    onClick={() => startBookEdit(p)}
+                    disabled={bookBusy}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="secret-admin-small-btn is-danger"
+                    onClick={() => handleBookDelete(p.id)}
+                    disabled={bookBusy}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       {tab === "comments" && (
         <div className="secret-admin-list">
           {comments.length === 0 && (
@@ -500,7 +741,6 @@ export function SecretAdmin() {
         </div>
       )}
 
-      {/* REACTIONS */}
       {tab === "reactions" && (
         <div className="secret-admin-list">
           {reactions.length === 0 && (
@@ -528,7 +768,6 @@ export function SecretAdmin() {
         </div>
       )}
 
-      {/* QUIZ */}
       {tab === "quiz" && (
         <div className="secret-admin-list">
           {quizResults.length === 0 && (

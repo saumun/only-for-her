@@ -8,6 +8,7 @@ import {
   type QnaQuestion,
   type QnaAnswer,
 } from "../../services/qnaService";
+import { pushNotification } from "../../services/notificationService";
 
 export function SecretQna() {
   const cfg = journeyConfig.secret;
@@ -47,6 +48,12 @@ export function SecretQna() {
         [questionId]: [...(prev[questionId] ?? []), item],
       }));
       setDrafts((d) => ({ ...d, [questionId]: "" }));
+
+      pushNotification(
+        "qna_answer",
+        "Tanbin answered a question",
+        draft.slice(0, 80) + (draft.length > 80 ? "..." : "")
+      );
     } catch (err) {
       console.error("addAnswer:", err);
     } finally {

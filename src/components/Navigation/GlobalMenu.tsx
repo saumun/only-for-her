@@ -2,6 +2,7 @@
 import { memo, useState } from "react";
 import { journeyConfig } from "../../config/journey.config";
 import type { Stage } from "../../types";
+import { NotificationBell } from "./NotificationBell";
 
 interface GlobalMenuProps {
   currentStage: Stage;
@@ -28,10 +29,8 @@ export const GlobalMenu = memo(function GlobalMenu({
   const [open, setOpen] = useState(false);
   const v = journeyConfig.version;
 
-  // 🔒 WELCOME PAGE → no menu, no back button, no drawer
-  if (currentStage === "welcome") {
-    return null;
-  }
+  // Hide everything on welcome page
+  if (currentStage === "welcome") return null;
 
   return (
     <>
@@ -45,6 +44,8 @@ export const GlobalMenu = memo(function GlobalMenu({
           ← Back
         </button>
       )}
+
+      <NotificationBell enabled />
 
       <button
         type="button"

@@ -8,6 +8,7 @@ import {
   type TasinSecret,
   type TanbinReaction,
 } from "../../services/secretService";
+import { pushNotification } from "../../services/notificationService";
 
 export function SecretChat() {
   const cfg = journeyConfig.secret;
@@ -17,7 +18,6 @@ export function SecretChat() {
   const [thinking, setThinking] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Load secrets initially
   useEffect(() => {
     let cancelled = false;
     fetchSecrets()
@@ -38,20 +38,20 @@ export function SecretChat() {
     };
   }, []);
 
-  // Show a secret with a typing delay
   const speakSecret = useCallback((secret: TasinSecret) => {
     setThinking(true);
     setCurrent(null);
     window.setTimeout(() => {
       setCurrent(secret);
       setThinking(false);
-      fetchReactions(secret.id).then(setReactions).catch(() => setReactions([]));
+      fetchReactions(secret.id)
+        .then(setReactions)
+        .catch(() => setReactions([]));
     }, 750);
   }, []);
 
   const handleNext = useCallback(() => {
     if (secrets.length === 0) return;
-    // avoid immediate repeat if more than 1 exists
     let candidates = secrets;
     if (current && secrets.length > 1) {
       candidates = secrets.filter((s) => s.id !== current.id);
@@ -66,6 +66,11 @@ export function SecretChat() {
       try {
         const item = await addReaction(current.id, reaction);
         setReactions((r) => [...r, item]);
+        pushNotification(
+          "mochi_post",
+          "Tanbin reacted to a secret",
+          `${reaction} — on: ${current.message.slice(0, 60)}${current.message.length > 60 ? "..." : ""}`
+        );
       } catch (err) {
         console.error(err);
       }
@@ -83,7 +88,6 @@ export function SecretChat() {
 
   return (
     <div className="secret-panel">
-      {/* Cat + speech bubble */}
       <div className="secret-cat-stage">
         <div className={`secret-cat ${thinking ? "is-speaking" : ""}`}>
           <svg viewBox="0 0 140 180" width="140" height="170" overflow="visible">
@@ -142,7 +146,6 @@ export function SecretChat() {
         </div>
       </div>
 
-      {/* Reactions */}
       {current && !thinking && (
         <>
           <div className="secret-reaction-section">

@@ -1,12 +1,11 @@
 // src/sections/LittleBook/LittleBookSection.tsx
 import { useState, useCallback, useEffect } from "react";
-import { journeyConfig } from "../../config/journey.config";
+import { fetchBookPages, type BookPage } from "../../services/bookService";
 
 interface LittleBookSectionProps {
   onBack: () => void;
 }
 
-/** Typewriter-style reveal for a single line */
 function PenLine({
   text,
   delay,
@@ -33,9 +32,9 @@ function PenLine({
       setShown(i);
       if (i < text.length) {
         const ch = text[i - 1];
-        // natural typing variation
         const base = 26;
-        const extra = ch === " " ? 14 : /[.,!?—]/.test(ch) ? 140 : Math.random() * 20;
+        const extra =
+          ch === " " ? 14 : /[.,!?—]/.test(ch) ? 140 : Math.random() * 20;
         timeoutId = window.setTimeout(tick, base + extra);
       } else {
         onDone?.();
@@ -60,21 +59,35 @@ function PenLine({
   );
 }
 
-export function LittleBookSection(_props: LittleBookSectionProps) {
-  const chapters = journeyConfig.chapters;
-  const pages = chapters.flatMap((ch) =>
-    ch.pages.map((p) => ({
-      ...p,
-      chapterNumber: ch.number,
-      chapterTitle: ch.title,
-    }))
-  );
-  const total = pages.length;
+export function LittleBookSection({ onBack }: LittleBookSectionProps) {
+  void onBack;
 
+  const [pages, setPages] = useState<BookPage[]>([]);
+  const [loading, setLoading] = useState(true);
   const [current, setCurrent] = useState(0);
   const [pageKey, setPageKey] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [flipDir, setFlipDir] = useState<"next" | "prev" | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchBookPages()
+      .then((list) => {
+        if (!cancelled) {
+          setPages(list);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        console.error("Book fetch error:", err);
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const total = pages.length;
 
   const goNext = useCallback(() => {
     if (current >= total - 1) return;
@@ -105,11 +118,26 @@ export function LittleBookSection(_props: LittleBookSectionProps) {
     setTouchStart(null);
   };
 
+  if (loading) {
+    return (
+      <section className="book-section">
+        <div className="book-loading">Opening the book...</div>
+      </section>
+    );
+  }
+
+  if (pages.length === 0) {
+    return (
+      <section className="book-section">
+        <div className="book-loading">No pages yet. Coming soon ♡</div>
+      </section>
+    );
+  }
+
   const page = pages[current];
   const isFirst = current === 0;
   const isLast = current === total - 1;
 
-  // Compute line reveal delays sequentially
   let accDelay = 350;
 
   return (
@@ -119,18 +147,16 @@ export function LittleBookSection(_props: LittleBookSectionProps) {
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-
       <div className="book-topbar">
-  <p className="book-page-indicator handwritten">
-    {current + 1} / {total}
-  </p>
-</div>
-      
+        <p className="book-page-indicator handwritten">
+          {current + 1} / {total}
+        </p>
+      </div>
+
       <div className="book-wrap">
         <div className="book-shadow" aria-hidden="true" />
 
         <div className={`book ${flipDir ? `flip-${flipDir}` : ""}`}>
-          {/* Cover / spine / edges */}
           <div className="book-cover" aria-hidden="true">
             <div className="book-cover-title">for Tanbin ♡</div>
           </div>
@@ -144,8 +170,10 @@ export function LittleBookSection(_props: LittleBookSectionProps) {
               <div className="page-margin-line" aria-hidden="true" />
 
               <div className="page-chapter">
-                <span className="page-chapter-num">{page.chapterNumber}</span>
-                <span className="page-chapter-title">{page.chapterTitle}</span>
+                <span className="page-chapter-num">{page.chapter_number}</span>
+                <span className="page-chapter-title">
+                  {page.chapter_title}
+                </span>
               </div>
 
               {page.ornament && (
@@ -160,22 +188,16 @@ export function LittleBookSection(_props: LittleBookSectionProps) {
                 {page.lines.map((line, i) => {
                   const delay = accDelay;
                   accDelay += line ? line.length * 32 + 160 : 120;
-                  return (
-                    <PenLine key={i} text={line} delay={delay} />
-                  );
+                  return <PenLine key={i} text={line} delay={delay} />;
                 })}
               </div>
 
               {page.signature && (
                 <div className="page-signature">
-                  <PenLine
-                    text={page.signature}
-                    delay={accDelay + 200}
-                  />
+                  <PenLine text={page.signature} delay={accDelay + 200} />
                 </div>
               )}
 
-              {/* Page number */}
               <div className="page-folio">{current + 1}</div>
             </div>
           </div>
@@ -186,7 +208,6 @@ export function LittleBookSection(_props: LittleBookSectionProps) {
             <span />
           </div>
 
-          {/* Curl shadow during flip */}
           {flipDir && <div className="page-curl-shadow" aria-hidden="true" />}
         </div>
       </div>
