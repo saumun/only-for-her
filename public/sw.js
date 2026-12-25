@@ -3,7 +3,7 @@
 // ============================================
 // Push event — notification show
 // NOTE: Do NOT check Notification.permission here.
-// Android Chrome returns undefined for it inside SW.
+// Android Chrome returns undefined inside SW.
 // ============================================
 self.addEventListener("push", (event) => {
   let data = {};
