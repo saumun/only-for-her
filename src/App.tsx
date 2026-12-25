@@ -29,28 +29,60 @@ const STAGE_TITLES: Record<Stage, string> = {
   secret: "Secret Room",
 };
 
+const STAGE_KEY = "tanbin_current_stage_v1";
+const VALID_STAGES: Stage[] = [
+  "welcome",
+  "forest",
+  "doors",
+  "book",
+  "spin",
+  "secret",
+];
+
+function readSavedStage(): Stage {
+  try {
+    const raw = localStorage.getItem(STAGE_KEY);
+    if (raw && (VALID_STAGES as string[]).includes(raw)) {
+      return raw as Stage;
+    }
+  } catch {
+    /* ignore */
+  }
+  return "welcome";
+}
+
+function saveStage(stage: Stage) {
+  try {
+    localStorage.setItem(STAGE_KEY, stage);
+  } catch {
+    /* ignore */
+  }
+}
+
 function App() {
   const [unlocked, setUnlocked] = useState(false);
-  const [stage, setStage] = useState<Stage>("welcome");
-  const stageRef = useRef<Stage>("welcome");
+  const [stage, setStage] = useState<Stage>(() => readSavedStage());
+  const stageRef = useRef<Stage>(stage);
   const isInternalPop = useRef(false);
 
-  // Keep ref in sync
   useEffect(() => {
     stageRef.current = stage;
   }, [stage]);
 
+  // Save stage whenever it changes
+  useEffect(() => {
+    saveStage(stage);
+  }, [stage]);
+
   // ============================================
-  // HISTORY TRAP — intercept browser back/swipe
+  // HISTORY TRAP
   // ============================================
   useEffect(() => {
     if (!unlocked) return;
 
-    // Push initial entry so there's always something to "go back" to
     window.history.pushState({ stage: stageRef.current, tanbin: true }, "");
 
-   const handlePopState = () => {
-      // If pop was triggered by our own navigation, ignore
+    const handlePopState = () => {
       if (isInternalPop.current) {
         isInternalPop.current = false;
         return;
@@ -60,25 +92,17 @@ function App() {
       const prevStage = STAGE_BACK[current];
 
       if (prevStage) {
-        // Stay inside the website — go to previous stage
         setStage(prevStage);
-        // Push a new state so we stay trapped
         window.history.pushState({ stage: prevStage, tanbin: true }, "");
       } else {
-        // At welcome — push state again to prevent exit
-        // (Optionally show a hint to confirm exit)
         window.history.pushState({ stage: "welcome", tanbin: true }, "");
       }
     };
 
     window.addEventListener("popstate", handlePopState);
-
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
+    return () => window.removeEventListener("popstate", handlePopState);
   }, [unlocked]);
 
-  // When user navigates via our own buttons, push a history entry
   const navigateTo = useCallback((next: Stage) => {
     isInternalPop.current = true;
     setStage(next);
@@ -102,12 +126,10 @@ function App() {
     }
   }, []);
 
-  // Update document title per stage
   useEffect(() => {
     document.title = `${STAGE_TITLES[stage]} · Tanbin's Little World`;
   }, [stage]);
 
-  // Password gate first
   if (!unlocked) {
     return (
       <main className="app-root">
