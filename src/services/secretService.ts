@@ -52,35 +52,115 @@ function newId() {
 }
 
 // Seed secrets — using proper UUID format so they work with Supabase
+// src/services/secretService.ts
+
 const DEFAULT_SECRETS: TasinSecret[] = [
   {
     id: "11111111-1111-4111-8111-111111111111",
-    message: "I honestly think about how your day went way more often than you know, Tanbin.",
-    keywords: ["care", "day", "thought", "thinking", "about"],
+    message: "Tasin looks egoistic and proud at first... but meow, he's secretly a soft-hearted boy.",
+    keywords: ["ego", "soft", "heart", "proud", "tasin"],
     created_at: new Date().toISOString(),
   },
   {
     id: "22222222-2222-4222-8222-222222222222",
-    message: "Your laugh is the kind of sound I'd walk across the whole city to hear again.",
-    keywords: ["laugh", "smile", "city", "sound", "happy"],
+    message: "He respects everyone. But he has boundaries — and that's a good thing.",
+    keywords: ["respect", "boundary", "nature", "tasin"],
     created_at: new Date().toISOString(),
   },
   {
     id: "33333333-3333-4333-8333-333333333333",
-    message: "Sometimes I open our old chats just to make myself smile. Don't tell anyone. 🐾",
-    keywords: ["chat", "old", "smile", "secret", "text"],
+    message: "He has many friends, but sometimes he just wants silence, isolation, and his own little world.",
+    keywords: ["introvert", "silence", "alone", "world", "tasin"],
     created_at: new Date().toISOString(),
   },
   {
     id: "44444444-4444-4444-8444-444444444444",
-    message: "I hope 2027 gives you every little thing you've been quietly wishing for.",
-    keywords: ["2027", "wish", "hope", "future", "dream"],
+    message: "Trust doesn't come easily to him. Tanbin, you might be the only person he truly calls close.",
+    keywords: ["trust", "close", "friends", "tanbin", "tasin"],
     created_at: new Date().toISOString(),
   },
   {
     id: "55555555-5555-4555-8555-555555555555",
-    message: "You don't have to be perfect to be loved. You already are, exactly as you are.",
-    keywords: ["love", "perfect", "enough", "beautiful", "you"],
+    message: "He wears a mask sometimes. Hides his real thoughts behind an ordinary smile.",
+    keywords: ["mask", "hidden", "emotion", "secret", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "66666666-6666-4666-8666-666666666666",
+    message: "High IQ, always learning. Books, skills, self-improvement — that's his thing.",
+    keywords: ["intelligent", "books", "skills", "learn", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "77777777-7777-4777-8777-777777777777",
+    message: "He's smart, but sometimes he makes the silliest decisions. Overthinks small things. Meow.",
+    keywords: ["foolish", "silly", "overthink", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "88888888-8888-4888-8888-888888888888",
+    message: "His love life is complicated. He loves one girl more than anything and never truly moved on.",
+    keywords: ["love", "girl", "heart", "complicated", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "99999999-9999-4999-8999-999999999999",
+    message: "Academic pressure, personal problems, disappointments — he handled most of them alone.",
+    keywords: ["resilience", "pressure", "alone", "strong", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    message: "He isn't the same person he used to be. Personality, mindset, skills — everything improved.",
+    keywords: ["evolving", "improve", "growth", "change", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    message: "He doesn't want ordinary achievements. He wants to build something meaningful.",
+    keywords: ["ambitious", "dream", "build", "meaningful", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    message: "He thinks about the people of Bangladesh. Wants to help the poor, support the underprivileged.",
+    keywords: ["humanity", "help", "bangladesh", "kind", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    message: "Natural problem solver. Figures things out himself instead of waiting for help.",
+    keywords: ["problem", "solver", "explore", "independent", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    message: "He doesn't express feelings openly, but he remembers little things. Carries emotions nobody knows.",
+    keywords: ["emotion", "feelings", "remember", "quiet", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    message: "He handles things alone, but that doesn't mean he never needs someone to understand him.",
+    keywords: ["independent", "need", "understand", "vulnerable", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "10101010-1010-4010-8010-101010101010",
+    message: "Dreamer with practical skills. Wants to create, build, contribute — not just earn money.",
+    keywords: ["dreamer", "practical", "contribute", "build", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "20202020-2020-4020-8020-202020202020",
+    message: "He's still a work in progress. Flaws, unfinished dreams, but he never stopped improving.",
+    keywords: ["progress", "flaws", "improve", "dream", "tasin"],
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: "30303030-3030-4030-8030-303030303030",
+    message: "He looks like he has everything under control... while carrying a whole world of thoughts nobody sees.",
+    keywords: ["control", "thoughts", "hidden", "world", "tasin"],
     created_at: new Date().toISOString(),
   },
 ];
