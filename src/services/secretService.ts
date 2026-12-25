@@ -54,113 +54,112 @@ function newId() {
 // Seed secrets — using proper UUID format so they work with Supabase
 // src/services/secretService.ts
 
+// src/services/secretService.ts
+
 const DEFAULT_SECRETS: TasinSecret[] = [
+  // ── ১. ভেতরের মানুষ (mature + foolish merge)
   {
     id: "11111111-1111-4111-8111-111111111111",
-    message: "Tasin looks egoistic and proud at first... but meow, he's secretly a soft-hearted boy.",
-    keywords: ["ego", "soft", "heart", "proud", "tasin"],
+    message: "Tasin looks complicated — sometimes mature and sharp, sometimes adorably foolish. Both are true.",
+    keywords: ["complicated", "mature", "foolish", "personality", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ২. Respect + boundaries
   {
     id: "22222222-2222-4222-8222-222222222222",
-    message: "He respects everyone. But he has boundaries — and that's a good thing.",
-    keywords: ["respect", "boundary", "nature", "tasin"],
+    message: "He respects everyone. But he never lets respect turn into losing his own.",
+    keywords: ["respect", "boundary", "self", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ৩. Trust — Tanbin focus 💛
   {
     id: "33333333-3333-4333-8333-333333333333",
-    message: "He has many friends, but sometimes he just wants silence, isolation, and his own little world.",
-    keywords: ["introvert", "silence", "alone", "world", "tasin"],
+    message: "He has many friends… but trust doesn't come easily. Tanbin might be the only one he truly trusts.",
+    keywords: ["trust", "tanbin", "close", "friends", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ৪. Intelligence + mask merge
   {
     id: "44444444-4444-4444-8444-444444444444",
-    message: "Trust doesn't come easily to him. Tanbin, you might be the only person he truly calls close.",
-    keywords: ["trust", "close", "friends", "tanbin", "tasin"],
+    message: "High IQ, always reading, always learning. But he hides more than he reveals — even from people close to him.",
+    keywords: ["intelligent", "books", "mask", "hidden", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ৫. Quick decisions + impulsive
   {
     id: "55555555-5555-4555-8555-555555555555",
-    message: "He wears a mask sometimes. Hides his real thoughts behind an ordinary smile.",
-    keywords: ["mask", "hidden", "emotion", "secret", "tasin"],
+    message: "He decides too fast, trusts his gut a little too much, and ends up in trouble. Sometimes he can't even explain his own choices.",
+    keywords: ["decisions", "impulsive", "foolish", "trouble", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ৬. Anger + Tanbin's calm effect 💛
   {
     id: "66666666-6666-4666-8666-666666666666",
-    message: "High IQ, always learning. Books, skills, self-improvement — that's his thing.",
-    keywords: ["intelligent", "books", "skills", "learn", "tasin"],
+    message: "He gets angry easily — over tiny things. But with Tanbin, he tries so hard to stay calm. She brings out his patient side.",
+    keywords: ["anger", "patience", "tanbin", "calm", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ৭. Academic + personal struggles
   {
     id: "77777777-7777-4777-8777-777777777777",
-    message: "He's smart, but sometimes he makes the silliest decisions. Overthinks small things. Meow.",
-    keywords: ["foolish", "silly", "overthink", "tasin"],
+    message: "Academic pressure, personal problems, financial uncertainty — he's handled almost all of it alone. And rebuilt himself every single time.",
+    keywords: ["struggle", "alone", "rebuild", "strong", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ৮. Money + business + crypto
   {
     id: "88888888-8888-4888-8888-888888888888",
-    message: "His love life is complicated. He loves one girl more than anything and never truly moved on.",
-    keywords: ["love", "girl", "heart", "complicated", "tasin"],
+    message: "He rarely talks about how he earns. But his mind is always on new ideas — business, tech, crypto, the next opportunity.",
+    keywords: ["money", "business", "crypto", "income", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ৯. Music + imagination
   {
     id: "99999999-9999-4999-8999-999999999999",
-    message: "Academic pressure, personal problems, disappointments — he handled most of them alone.",
-    keywords: ["resilience", "pressure", "alone", "strong", "tasin"],
+    message: "Headphones on, world off. Sometimes his imagination feels more alive than reality.",
+    keywords: ["music", "imagination", "dream", "escape", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ১০. Apple + curiosity + mysteries
   {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    message: "He isn't the same person he used to be. Personality, mindset, skills — everything improved.",
-    keywords: ["evolving", "improve", "growth", "change", "tasin"],
+    message: "Apple, iPhones, secret theories, hidden structures — he's fascinated by the mysterious. He can't stay bored with one thing for long.",
+    keywords: ["apple", "iphone", "mystery", "curiosity", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ১১. LOVE LIFE — সবচেয়ে বড় ফোকাস 💛
   {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-    message: "He doesn't want ordinary achievements. He wants to build something meaningful.",
-    keywords: ["ambitious", "dream", "build", "meaningful", "tasin"],
+    message: "His love life? Complicated. He loves one girl more than he can ever explain — and he never truly moved on. Some part of him still hopes.",
+    keywords: ["love", "girl", "heart", "complicated", "move on", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ১২. The secret hope — hint about Tanbin 💛
   {
     id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-    message: "He thinks about the people of Bangladesh. Wants to help the poor, support the underprivileged.",
-    keywords: ["humanity", "help", "bangladesh", "kind", "tasin"],
+    message: "The girl he loves? She might be someone quite familiar to anyone visiting this little world…",
+    keywords: ["love", "secret", "hope", "familiar", "tanbin", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ১৩. Loyalty to Tanbin 💛
   {
     id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-    message: "Natural problem solver. Figures things out himself instead of waiting for help.",
-    keywords: ["problem", "solver", "explore", "independent", "tasin"],
+    message: "He trusts Tanbin more than anyone. For her, he'd go to extraordinary lengths. She's one of the very few who earned his genuine trust.",
+    keywords: ["loyalty", "tanbin", "trust", "care", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ১৪. Patriotism + bigger vision
   {
     id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-    message: "He doesn't express feelings openly, but he remembers little things. Carries emotions nobody knows.",
-    keywords: ["emotion", "feelings", "remember", "quiet", "tasin"],
+    message: "He has mixed feelings about Bangladesh — frustrated by some things, yet dreaming of helping its people one day. A bigger vision lives in his mind.",
+    keywords: ["bangladesh", "dream", "help", "future", "tasin"],
     created_at: new Date().toISOString(),
   },
+  // ── ১৫. The biggest contradiction — final line
   {
     id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
-    message: "He handles things alone, but that doesn't mean he never needs someone to understand him.",
-    keywords: ["independent", "need", "understand", "vulnerable", "tasin"],
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "10101010-1010-4010-8010-101010101010",
-    message: "Dreamer with practical skills. Wants to create, build, contribute — not just earn money.",
-    keywords: ["dreamer", "practical", "contribute", "build", "tasin"],
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "20202020-2020-4020-8020-202020202020",
-    message: "He's still a work in progress. Flaws, unfinished dreams, but he never stopped improving.",
-    keywords: ["progress", "flaws", "improve", "dream", "tasin"],
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "30303030-3030-4030-8030-303030303030",
-    message: "He looks like he has everything under control... while carrying a whole world of thoughts nobody sees.",
-    keywords: ["control", "thoughts", "hidden", "world", "tasin"],
+    message: "Ambitious, yet unfocused. Intelligent, yet impulsive. He understands big things and stumbles on small ones. He's still figuring himself out.",
+    keywords: ["contradiction", "dream", "ambition", "figure out", "tasin"],
     created_at: new Date().toISOString(),
   },
 ];
