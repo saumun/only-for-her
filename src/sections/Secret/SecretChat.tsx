@@ -1,5 +1,5 @@
 // src/sections/Secret/SecretChat.tsx
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { journeyConfig } from "../../config/journey.config";
 import {
   fetchSecrets,
@@ -10,6 +10,8 @@ import {
 } from "../../services/secretService";
 import { pushNotification } from "../../services/notificationService";
 
+const ORDER_KEY = "mochi_secret_order_v1";
+
 export function SecretChat() {
   const cfg = journeyConfig.secret;
   const [secrets, setSecrets] = useState<TasinSecret[]>([]);
@@ -17,16 +19,38 @@ export function SecretChat() {
   const [reactions, setReactions] = useState<TanbinReaction[]>([]);
   const [thinking, setThinking] = useState(false);
   const [loading, setLoading] = useState(true);
+  const indexRef = useRef(0);
 
+  // Load secrets → sort by created_at ascending → start from saved index
   useEffect(() => {
     let cancelled = false;
     fetchSecrets()
       .then((list) => {
         if (cancelled) return;
-        setSecrets(list);
+        // Sort by created_at ascending (order they were added)
+        const sorted = [...list].sort(
+          (a, b) =>
+            new Date(a.created_at).getTime() -
+            new Date(b.created_at).getTime()
+        );
+        setSecrets(sorted);
         setLoading(false);
-        if (list.length > 0) {
-          speakSecret(list[0]);
+
+        // Restore last index from localStorage
+        let startIdx = 0;
+        try {
+          const saved = localStorage.getItem(ORDER_KEY);
+          if (saved) {
+            const n = parseInt(saved, 10);
+            if (!isNaN(n) && n >= 0 && n < sorted.length) startIdx = n;
+          }
+        } catch {
+          /* ignore */
+        }
+        indexRef.current = startIdx;
+
+        if (sorted.length > 0) {
+          speakSecret(sorted[startIdx]);
         }
       })
       .catch((err) => {
@@ -52,13 +76,16 @@ export function SecretChat() {
 
   const handleNext = useCallback(() => {
     if (secrets.length === 0) return;
-    let candidates = secrets;
-    if (current && secrets.length > 1) {
-      candidates = secrets.filter((s) => s.id !== current.id);
+    // Move to next index sequentially
+    const nextIdx = (indexRef.current + 1) % secrets.length;
+    indexRef.current = nextIdx;
+    try {
+      localStorage.setItem(ORDER_KEY, String(nextIdx));
+    } catch {
+      /* ignore */
     }
-    const pick = candidates[Math.floor(Math.random() * candidates.length)];
-    speakSecret(pick);
-  }, [secrets, current, speakSecret]);
+    speakSecret(secrets[nextIdx]);
+  }, [secrets, speakSecret]);
 
   const handleReact = useCallback(
     async (reaction: string) => {
@@ -69,7 +96,9 @@ export function SecretChat() {
         pushNotification(
           "mochi_post",
           "Tanbin reacted to a secret",
-          `${reaction} — on: ${current.message.slice(0, 60)}${current.message.length > 60 ? "..." : ""}`
+          `${reaction} — on: ${current.message.slice(0, 60)}${
+            current.message.length > 60 ? "..." : ""
+          }`
         );
       } catch (err) {
         console.error(err);
@@ -88,6 +117,13 @@ export function SecretChat() {
 
   return (
     <div className="secret-panel">
+      {/* Progress indicator */}
+      {secrets.length > 0 && (
+        <p className="secret-progress">
+          Secret {indexRef.current + 1} / {secrets.length}
+        </p>
+      )}
+
       <div className="secret-cat-stage">
         <div className={`secret-cat ${thinking ? "is-speaking" : ""}`}>
           <svg viewBox="0 0 140 180" width="140" height="170" overflow="visible">
